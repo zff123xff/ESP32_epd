@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ESP32 C3 墨水屏本地管理页</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; color: #222; }
+    h1 { font-size: 22px; }
+    .card { max-width: 720px; padding: 16px; border: 1px solid #ddd; border-radius: 12px; margin-bottom: 16px; }
+    label { display: block; margin-top: 12px; }
+    input, select, button { margin-top: 6px; padding: 8px; width: 100%; box-sizing: border-box; }
+    button { cursor: pointer; }
+    pre { background: #f6f6f6; padding: 12px; border-radius: 8px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>ESP32 C3 墨水屏本地管理页</h1>
+
+  <div class="card">
+    <label>服务器地址
+      <input id="server" value="http://127.0.0.1:8000" />
+    </label>
+    <label>设备 ID
+      <input id="deviceId" value="69c55e7b7f2e6c302f60ed03_esp32" />
+    </label>
+    <label>图像适配方式
+      <select id="fit">
+        <option value="contain">contain</option>
+        <option value="cover">cover</option>
+      </select>
+    </label>
+    <label>选择图片
+      <input id="file" type="file" accept="image/*" />
+    </label>
+    <button id="uploadBtn">上传并生成任务</button>
+  </div>
+
+  <div class="card">
+    <button id="refreshBtn">刷新设备状态</button>
+    <pre id="output">等待操作...</pre>
+  </div>
+
+  <script>
+    async function uploadTask() {
+      const server = document.getElementById('server').value.trim();
+      const deviceId = document.getElementById('deviceId').value.trim();
+      const fit = document.getElementById('fit').value;
+      const fileInput = document.getElementById('file');
+      const output = document.getElementById('output');
+
+      if (!fileInput.files.length) {
+        output.textContent = '请先选择图片';
+        return;
+      }
+
+      const form = new FormData();
+      form.append('device_id', deviceId);
+      form.append('fit', fit);
+      form.append('file', fileInput.files[0]);
+
+      output.textContent = '正在上传...';
+      const resp = await fetch(`${server}/admin/upload`, { method: 'POST', body: form });
+      const data = await resp.json();
+      output.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function refreshState() {
+      const server = document.getElementById('server').value.trim();
+      const output = document.getElementById('output');
+      const [devicesResp, tasksResp] = await Promise.all([
+        fetch(`${server}/admin/devices`),
+        fetch(`${server}/admin/tasks`)
+      ]);
+      const devices = await devicesResp.json();
+      const tasks = await tasksResp.json();
+      output.textContent = JSON.stringify({ devices, tasks }, null, 2);
+    }
+
+    document.getElementById('uploadBtn').addEventListener('click', uploadTask);
+    document.getElementById('refreshBtn').addEventListener('click', refreshState);
+  </script>
+</body>
+</html>
