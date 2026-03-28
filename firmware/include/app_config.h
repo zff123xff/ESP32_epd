@@ -4,7 +4,7 @@
 
 namespace AppConfig {
 
-constexpr char kDeviceId[] = "69c55e7b7f2e6c302f60ed03_esp32";
+constexpr char kDeviceId[] = "demo_device_id";
 
 
 // TLS root CA PEM for HTTPS server validation.
@@ -14,10 +14,10 @@ constexpr char kTlsRootCaPem[] = "";
 constexpr uint32_t kHttpTimeoutMs = 12000;
 
 // Huawei Cloud IoTDA (MQTT over TLS)
-constexpr char kHuaweiIotHost[] = "1958c530ee.st1.iotda-device.cn-north-4.myhuaweicloud.com";
+constexpr char kHuaweiIotHost[] = "iotda-device.example.com";
 constexpr uint16_t kHuaweiIotPort = 8883;
-constexpr char kHuaweiDeviceId[] = "69c55e7b7f2e6c302f60ed03_esp32";
-constexpr char kHuaweiDeviceSecret[] = "ESP32esp";
+constexpr char kHuaweiDeviceId[] = "demo_device_id";
+constexpr char kHuaweiDeviceSecret[] = "demo_device_secret";
 // Optional explicit MQTT client id. Leave empty to auto-generate:
 // <device_id>_0_0_<yyyyMMddHH> based on NTP time.
 constexpr char kHuaweiMqttClientId[] = "";
@@ -26,8 +26,8 @@ constexpr char kNtpServer2[] = "ntp1.aliyun.com";
 constexpr long kNtpGmtOffsetSec = 0;
 constexpr int kNtpDaylightOffsetSec = 0;
 // Topic templates, %s will be replaced by device id.
-constexpr char kHuaweiSubTopicTemplate[] = "$oc/devices/69c55e7b7f2e6c302f60ed03_esp32/sys/messages/down";
-constexpr char kHuaweiStatusTopicTemplate[] = "$oc/devices/69c55e7b7f2e6c302f60ed03_esp32/sys/messages/up";
+constexpr char kHuaweiSubTopicTemplate[] = "$oc/devices/%s/sys/messages/down";
+constexpr char kHuaweiStatusTopicTemplate[] = "$oc/devices/%s/sys/messages/up";
 
 constexpr int kPinEpdCs = 3;
 constexpr int kPinEpdDc = 4;

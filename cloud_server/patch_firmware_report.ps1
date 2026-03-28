@@ -1,4 +1,5 @@
-$path = 'd:\money\20230326\esp32c3_epd_cloud_demo\firmware\src\main.cpp'
+$path = Join-Path $PSScriptRoot '..\firmware\src\main.cpp'
+$path = (Resolve-Path $path).Path
 $content = Get-Content -Path $path -Raw
 
 $content = [regex]::Replace(

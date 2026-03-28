@@ -252,7 +252,7 @@ class HuaweiIoTDAAppClient:
         self.region_id = os.getenv("HWCLOUD_IOTDA_REGION_ID", "cn-north-4").strip()
         self.access_key_id = os.getenv("HWCLOUD_IOTDA_ACCESS_KEY_ID", "").strip()
         self.secret_access_key = os.getenv("HWCLOUD_IOTDA_SECRET_ACCESS_KEY", "").strip()
-        self.default_topic = os.getenv("HWCLOUD_IOTDA_TOPIC_FULL_NAME", "$oc/devices/69c55e7b7f2e6c302f60ed03_esp32/sys/messages/down").strip()
+        self.default_topic = os.getenv("HWCLOUD_IOTDA_TOPIC_FULL_NAME", "$oc/devices/demo_device_id/sys/messages/down").strip()
         self.message_name = os.getenv("HWCLOUD_IOTDA_MESSAGE_NAME", "epd_image").strip()
         self.enabled = all(
             [

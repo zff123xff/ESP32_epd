@@ -221,6 +221,11 @@ void drawText(std::vector<uint8_t>& frame, int x, int y, const String& text, int
     }
 }
 
+void drawMenuField(std::vector<uint8_t>& frame, int x, int y, const char* title, const String& value) {
+    drawText(frame, x, y, title, 1);
+    drawText(frame, x, y + 12, value, 1);
+}
+
 String limitText(String text, size_t maxLen) {
     text.trim();
     if (text.length() <= maxLen) {
@@ -456,6 +461,35 @@ void saveLastDisplayedTask(const String& taskId) {
     gPrefs.putString("last_disp_task_id", taskId);
 }
 
+bool splitProvisionPairByFirstSeparator(
+    const String& text,
+    char separator,
+    String& ssid,
+    String& password,
+    bool allowExtraPart) {
+    const int firstSep = text.indexOf(separator);
+    if (firstSep <= 0) {
+        return false;
+    }
+
+    ssid = text.substring(0, firstSep);
+    String rest = text.substring(firstSep + 1);
+    if (allowExtraPart) {
+        const int secondSep = rest.indexOf(separator);
+        if (secondSep >= 0) {
+            password = rest.substring(0, secondSep);
+        } else {
+            password = rest;
+        }
+    } else {
+        password = rest;
+    }
+
+    ssid.trim();
+    password.trim();
+    return !ssid.isEmpty() && !password.isEmpty();
+}
+
 bool parseProvisionPayload(const String& payload, String& ssid, String& password) {
     String text = payload;
     text.trim();
@@ -484,59 +518,9 @@ bool parseProvisionPayload(const String& payload, String& ssid, String& password
     // Normalize fullwidth comma (UTF-8: EF BC 8C) to ASCII comma.
     text.replace("\xEF\xBC\x8C", ",");
 
-    const int firstNl = text.indexOf('\n');
-    if (firstNl > 0) {
-        ssid = text.substring(0, firstNl);
-        String rest = text.substring(firstNl + 1);
-        const int secondNl = rest.indexOf('\n');
-        if (secondNl >= 0) {
-            password = rest.substring(0, secondNl);
-        } else {
-            password = rest;
-        }
-        ssid.trim();
-        password.trim();
-        if (!ssid.isEmpty() && !password.isEmpty()) {
-            return true;
-        }
-    }
-
-    int comma = text.indexOf(',');
-    if (comma > 0) {
-        ssid = text.substring(0, comma);
-        String rest = text.substring(comma + 1);
-        int comma2 = rest.indexOf(',');
-        if (comma2 >= 0) {
-            password = rest.substring(0, comma2);
-        } else {
-            password = rest;
-        }
-        ssid.trim();
-        password.trim();
-        if (!ssid.isEmpty() && !password.isEmpty()) {
-            return true;
-        }
-    }
-
-    const int sep = text.indexOf('|');
-    if (sep > 0) {
-        ssid     = text.substring(0, sep);
-        password = text.substring(sep + 1);
-        ssid.trim();
-        password.trim();
-        return !ssid.isEmpty() && !password.isEmpty();
-    }
-
-    const int line = text.indexOf('\n');
-    if (line > 0) {
-        ssid     = text.substring(0, line);
-        password = text.substring(line + 1);
-        ssid.trim();
-        password.trim();
-        return !ssid.isEmpty() && !password.isEmpty();
-    }
-
-    return false;
+    return splitProvisionPairByFirstSeparator(text, '\n', ssid, password, true) ||
+           splitProvisionPairByFirstSeparator(text, ',', ssid, password, true) ||
+           splitProvisionPairByFirstSeparator(text, '|', ssid, password, false);
 }
 
 void renderMenu(bool force = false);
@@ -642,9 +626,7 @@ void startBleProvisioning() {
     gBleActive = true;
     gWifiConnectRequested = false;
     bleSetStatus("BLE READY");
-    gUiState  = "BLE CONFIG";
-    gUiDetail = "2 LINES SSID/P";
-    renderMenu(true);
+    setUiStatus("BLE CONFIG", "2 LINES SSID/P", gUiTaskId, true);
 }
 
 void stopBleProvisioning() {
@@ -670,7 +652,6 @@ void enterProvisioningMode() {
     if (WiFi.status() == WL_CONNECTED) {
         WiFi.disconnect(true, true);
     }
-    setUiStatus("BLE CONFIG", "2 LINES SSID/P", gUiTaskId, true);
     startBleProvisioning();
 }
 
@@ -892,23 +873,12 @@ void renderMenu(bool force) {
     drawText(frame, 6, 42, stateLine, 1);
     drawRect(frame, 4, 26, AppConfig::kEpdWidth - 8, 25, true);
 
-    drawText(frame, 6, 56, "DETAIL", 1);
-    drawText(frame, 6, 68, detailLine, 1);
-
-    drawText(frame, 6, 84, "TASK", 1);
-    drawText(frame, 6, 96, taskLine, 1);
-
-    drawText(frame, 6, 112, "WIFI", 1);
-    drawText(frame, 6, 124, wifiLine, 1);
-
-    drawText(frame, 6, 140, "IP", 1);
-    drawText(frame, 6, 152, ipLine, 1);
-
-    drawText(frame, 6, 168, "IMAGE", 1);
-    drawText(frame, 6, 180, imageLine, 1);
-
-    drawText(frame, 64, 168, "BLE", 1);
-    drawText(frame, 64, 180, bleLine, 1);
+    drawMenuField(frame, 6, 56, "DETAIL", detailLine);
+    drawMenuField(frame, 6, 84, "TASK", taskLine);
+    drawMenuField(frame, 6, 112, "WIFI", wifiLine);
+    drawMenuField(frame, 6, 140, "IP", ipLine);
+    drawMenuField(frame, 6, 168, "IMAGE", imageLine);
+    drawMenuField(frame, 64, 168, "BLE", bleLine);
 
     drawRect(frame, 4, 196, AppConfig::kEpdWidth - 8, 48, true);
     drawText(frame, 8, 204, "K2 TOGGLE", 1);
@@ -952,8 +922,7 @@ bool displayStoredImage(bool reportDone) {
 
     if (reportDone && !gUiTaskId.isEmpty() && gLastDisplayedTaskId != gUiTaskId) {
         saveLastDisplayedTask(gUiTaskId);
-        gUiState  = "DISPLAY OK";
-        gUiDetail = "IMAGE ON SCREEN";
+        setUiStatus("DISPLAY OK", "IMAGE ON SCREEN", gUiTaskId, false);
         postStatusToCloud(gUiTaskId, "DONE", "IMAGE ON SCREEN");
     }
     return true;
@@ -1137,7 +1106,6 @@ void handleButtons() {
     if (key1Last == LOW && key1Now == HIGH) {
         const uint32_t pressMs = millis() - key1PressAt;
         if (!key1LongHandled && pressMs > 30) {
-            // KEY1 short press: enter provisioning on demand.
             enterProvisioningMode();
         }
         key1PressAt     = 0;
